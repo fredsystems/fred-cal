@@ -22,6 +22,15 @@ allow = [
 
 [advisories]
 version = 2
+# chrono and chrono-tz are soft-deprecated upstream in favour of jiff
+# (https://github.com/chronotope/chrono/issues/1768). Both arrive as hard
+# dependencies of icalendar and rrule, so dropping them from fred-cal's own
+# code would not clear these advisories. Remove these ignores and migrate to
+# jiff once icalendar supports it: https://github.com/hoodie/icalendar/issues/185
+ignore = [
+    { id = "RUSTSEC-2026-0543", reason = "chrono: unmaintained, transitive via icalendar/rrule; no jiff-based replacement yet" },
+    { id = "RUSTSEC-2026-0555", reason = "chrono-tz: unmaintained, transitive via rrule; no jiff-based replacement yet" },
+]
 
 [bans]
 multiple-versions = "allow"
