@@ -48,6 +48,10 @@ jobs:
   coverage:
     name: Coverage Report
     runs-on: ubuntu-latest
+    # rust-toolchain.toml (the Nix toolchain) overrides `rustup default`,
+    # which is all dtolnay/rust-toolchain sets. RUSTUP_TOOLCHAIN outranks it.
+    env:
+      RUSTUP_TOOLCHAIN: nightly
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: dtolnay/rust-toolchain@7c8d7d138f5c09cef361f8214cf96882cd029cdb # nightly
@@ -71,6 +75,11 @@ jobs:
         # added in later versions, we'll have to bump the minimum version of rust.
         toolchain: ["1.91.0", "stable", "nightly"]
     runs-on: ${{ matrix.os }}
+    # rust-toolchain.toml (the Nix toolchain) overrides `rustup default`,
+    # which is all dtolnay/rust-toolchain sets. RUSTUP_TOOLCHAIN outranks it,
+    # so each leg really runs its toolchain.
+    env:
+      RUSTUP_TOOLCHAIN: ${{ matrix.toolchain }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772 # master
