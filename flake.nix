@@ -20,6 +20,16 @@
     let
       systems = precommit.lib.supportedSystems;
       inherit (nixpkgs) lib;
+
+      pkgsFor =
+        system:
+        import nixpkgs {
+          inherit system;
+          overlays = [ precommit.overlays.rust ];
+        };
+
+      # The one Rust toolchain: package build, dev shell and lint hooks.
+      rustToolchainFor = system: (pkgsFor system).rust-bin.fromRustupToolchainFile ./rust-toolchain.toml;
     in
     {
       ##########################################################################
@@ -28,10 +38,15 @@
       packages = lib.genAttrs systems (
         system:
         let
-          pkgs = import nixpkgs { inherit system; };
+          pkgs = pkgsFor system;
+          rustToolchain = rustToolchainFor system;
+          rustPlatform = pkgs.makeRustPlatform {
+            cargo = rustToolchain;
+            rustc = rustToolchain;
+          };
         in
         rec {
-          fred-cal = pkgs.rustPlatform.buildRustPackage {
+          fred-cal = rustPlatform.buildRustPackage {
             pname = "fred-cal";
             version = "0.1.1";
 
@@ -77,15 +92,8 @@
           src = ./.;
 
           check_rust = true;
-          check_docker = false;
-          check_python = false;
-
+          rustToolchain = rustToolchainFor system;
           enableXtask = true;
-
-          python = {
-            enableBlack = true;
-            enableFlake8 = true;
-          };
         };
       });
 
@@ -95,7 +103,7 @@
       devShells = lib.genAttrs systems (
         system:
         let
-          pkgs = import nixpkgs { inherit system; };
+          pkgs = pkgsFor system;
           chk = self.checks.${system}.pre-commit;
         in
         {
@@ -103,6 +111,7 @@
             packages =
               with pkgs;
               [
+                (rustToolchainFor system)
                 markdownlint-cli2
                 cargo-deny
                 cargo-machete
@@ -112,7 +121,6 @@
                 # version mismatch, but the tool works with the toolchain llvm-tools.
                 (cargo-llvm-cov.overrideAttrs { doCheck = false; })
               ]
-              ++ (chk.passthru.devPackages or [ ])
               ++ chk.enabledPackages;
 
             shellHook = ''
